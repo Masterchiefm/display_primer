@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!-- saved from url=(0132)file:///C:/Users/moqiq/AppData/Local/Temp/MicrosoftEdgeDownloads/5787d256-6094-46ba-b331-bd795d3c6b26/gemini-code-1776842978235.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>BioSequence Alignment Viewer</title>
+    <style>
+        :root {
+            --purple: #9400D3;
+            --bg-color: #fdfcf8;
+            /* 严格控制等宽字符宽度，确保上下对齐 */
+            --font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            padding-top: 100px;
+        }
+
+        .viewer-container {
+            background-color: var(--bg-color);
+            padding: 60px 80px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-family: var(--font-family);
+            font-size: 18px;
+            position: relative;
+        }
+
+        /* 序列通用行样式 */
+        .seq-row {
+            white-space: pre;
+            display: flex;
+            align-items: center;
+            letter-spacing: 2px;
+            line-height: 1.5;
+            margin-bottom: 2px;
+        }
+
+        /* --- 引物层容器 --- */
+        .primer-container {
+            position: relative;
+            display: flex;
+            margin-bottom: 8px; /* 给上方留出空间 */
+        }
+
+        .primer-segment {
+            border: 2px solid var(--purple);
+            padding: 3px 0;
+            position: relative;
+        }
+
+        /* 左侧段：断开右边 */
+        .seg-left {
+            border-right: none;
+            padding-left: 4px;
+        }
+
+        /* 右侧段：断开左边 */
+        .seg-right {
+            border-left: none;
+        }
+
+        /* --- 核心插入位点结构 --- */
+        .insertion-point {
+            position: relative;
+            width: 0; /* 零宽度，确保左右碱基无缝连接 */
+            z-index: 10;
+        }
+
+        /* 向上转折的连接线 - 左侧转角 */
+        .insertion-point::before {
+            content: "";
+            position: absolute;
+            bottom: 100%; /* 从引物框顶部开始 */
+            left: -2px;
+            width: 2px;
+            height: 15px; /* 向上延伸高度 */
+            background-color: var(--purple);
+        }
+
+        /* 向上转折的连接线 - 右侧转角 */
+        .insertion-point::after {
+            content: "";
+            position: absolute;
+            bottom: 100%;
+            left: 2px;
+            width: 2px;
+            height: 15px;
+            background-color: var(--purple);
+        }
+
+        /* 顶部悬浮的插入片段框 */
+        .insert-label-box {
+            position: absolute;
+            bottom: calc(100% + 15px); /* 位于连接线顶部 */
+            left: 50%;
+            transform: translateX(-50%);
+            border: 2px solid var(--purple);
+            background-color: var(--bg-color);
+            padding: 0 6px;
+            white-space: nowrap;
+            color: #d00; /* 突出显示插入序列 */
+            font-weight: bold;
+        }
+
+        /* 悬浮框底部的开口处理 */
+        .insert-label-box::after {
+            content: "";
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 2px;
+            background-color: var(--bg-color);
+        }
+
+        /* --- 引物末端箭头 --- */
+        .primer-arrow {
+            position: absolute;
+            right: -15px;
+            top: -2px;
+            width: 0;
+            height: 0;
+            border-top: 17px solid transparent;
+            border-bottom: 17px solid transparent;
+            border-left: 15px solid var(--purple);
+        }
+
+        .primer-arrow::after {
+            content: "";
+            position: absolute;
+            left: -15px;
+            top: -17px;
+            border-top: 17px solid transparent;
+            border-bottom: 17px solid transparent;
+            border-left: 15px solid var(--bg-color);
+            transform: scale(0.8); /* 缩放制造内边框效果 */
+        }
+
+        .label-text {
+            position: absolute;
+            right: -80px;
+            top: 5px;
+            color: var(--purple);
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0;
+        }
+
+        /* 参考序列样式 */
+        .ref-seq {
+            color: #333;
+            padding-left: 6px; /* 对齐微调 */
+        }
+
+        /* 坐标轴 */
+        .axis {
+            color: #999;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .axis-num {
+            position: absolute;
+            font-size: 12px;
+            color: #666;
+            letter-spacing: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="viewer-container">
+    <div class="primer-container">
+        <div class="primer-segment seg-left">cctggtggggccctcgctgcccgcgg</div>
+        
+        <div class="insertion-point">
+            <div class="insert-label-box">aAcattgAA</div>
+        </div>
+        
+        <div class="primer-segment seg-right">Acattacccagaaccgcatctaccgcatc
+            <div class="primer-arrow"></div>
+            <span class="label-text">Primer 1</span>
+        </div>
+    </div>
+
+    <div class="seq-row ref-seq">cctggtggggccctcgctgcccgcggacattacccagaaccgcatctaccgcatcctcg</div>
+    
+    <div class="seq-row axis">+-+-+-+-+-+-+-+-+-|-+-+-+-+-+-+-+-+-+-|-+-+-+-+-+-+-+-+-+-|-+-</div>
+    
+    <div class="seq-row" style="height: 20px; position: relative;">
+        <span class="axis-num" style="left: 195px;">290</span>
+        <span class="axis-num" style="left: 388px;">295</span>
+        <span class="axis-num" style="left: 580px;">300</span>
+    </div>
+
+    <div class="seq-row ref-seq" style="color: #888;">ggaccaccccgggagcgacgggcgcctgtaatgggtcttggcgtagatggcgtaggagc</div>
+</div>
+
+
+</body></html>

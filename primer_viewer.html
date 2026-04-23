@@ -47,15 +47,16 @@ h1{text-align:center;color:var(--purple);margin-bottom:20px;font-size:24px}
 .stat{background:var(--bg);border-radius:8px;padding:8px 14px;font-size:13px}
 .stat b{color:var(--purple)}
 
-/* ── alignment text view ── */
+.strand-badge{display:inline-block;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:4px;margin-left:8px;vertical-align:middle}
+.strand-badge.forward{background:#E3F2FD;color:#1565C0}
+.strand-badge.reverse{background:#FFF3E0;color:#E65100}
+
 .text-alignment{background:#fafafa;border:1px solid var(--border);border-radius:8px;padding:16px;font-family:var(--font-mono);font-size:14px;line-height:1.8;overflow-x:auto;white-space:pre;margin-top:12px}
 .text-alignment .lbl{color:#888;display:inline-block;width:80px;text-align:right;margin-right:12px}
 
-/* ── diagram ── */
 .diagram-wrap{overflow:visible;padding:40px 20px 20px 20px}
 .diagram{font-family:var(--font-mono);font-size:16px;letter-spacing:1px;display:inline-block;min-width:100%;padding-left:60px}
 
-/* sequence backbone */
 .backbone{position:relative;display:flex;align-items:center;height:40px;margin:4px 0}
 .bb-label{position:absolute;left:0;font-size:13px;color:var(--purple);font-weight:bold;letter-spacing:0;white-space:nowrap;z-index:5}
 .bb-label.right-label{left:auto;right:0}
@@ -69,32 +70,36 @@ h1{text-align:center;color:var(--purple);margin-bottom:20px;font-size:24px}
 .base-cell.tgap{background:#FFFDE7;color:#F9A825}
 .base-cell.ref-only{background:transparent;color:#aaa}
 
-/* primer box */
 .primer-box{position:relative;display:flex;align-items:center;border:2.5px solid var(--purple);border-radius:4px;margin:6px 0;padding:0;overflow:visible;background:var(--card)}
 .primer-box .base-cell{border-radius:0}
 
-/* gap in primer (insertion bubble) */
 .primer-gap{display:inline-flex;align-items:flex-end;position:relative;width:0;overflow:visible;z-index:10}
 .bubble{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#F3E5F5;border:2px solid var(--purple);color:var(--purple);border-radius:8px;padding:2px 8px;white-space:nowrap;font-size:13px;font-weight:bold;letter-spacing:2px}
 .bubble::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--purple)}
 .bubble.bubble-mm{border:none;border-radius:8px 8px 0 0;padding:2px 0;letter-spacing:0}
 .bubble.bubble-mm::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border:2px solid var(--purple);border-radius:8px 8px 0 0;clip-path:polygon(0 0,100% 0,100% 50%,0 50%)}
 .bubble.bubble-mm::after{display:none}
-/* target backbone */
+
+.bubble-down{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#F3E5F5;border:2px solid var(--purple);color:var(--purple);border-radius:8px;padding:2px 8px;white-space:nowrap;font-size:13px;font-weight:bold;letter-spacing:2px}
+.bubble-down::after{content:'';position:absolute;bottom:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:var(--purple)}
+.bubble-down.bubble-mm{border:none;border-radius:0 0 8px 8px;padding:2px 0;letter-spacing:0}
+.bubble-down.bubble-mm::before{content:'';position:absolute;top:50%;left:0;right:0;bottom:0;border:2px solid var(--purple);border-radius:0 0 8px 8px;clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}
+.bubble-down.bubble-mm::after{display:none}
+
 .ruler{display:flex;height:22px;align-items:flex-end;position:relative}
 .ruler-tick{width:20px;text-align:center;font-size:10px;color:#999;letter-spacing:0}
 
-/* target backbone */
 .target-backbone{display:flex;align-items:center;height:30px;position:relative}
 .target-backbone .base-cell{height:26px;position:relative;z-index:1}
 
-/* complement strand */
 .complement-line{display:flex;height:22px;align-items:center;color:#aaa;font-size:12px}
 .complement-line .comp-cell{width:20px;text-align:center}
 
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:13px}
 .legend-item{display:flex;align-items:center;gap:6px}
 .legend-swatch{width:18px;height:18px;border-radius:3px}
+
+.no-binding{background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:12px 16px;color:#F57F17;font-size:14px;text-align:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -116,32 +121,27 @@ h1{text-align:center;color:var(--purple);margin-bottom:20px;font-size:24px}
     <div class="param"><label>Mismatch</label><input id="s_mismatch" value="-2"></div>
     <div class="param"><label>Gap Open</label><input id="s_gapopen" value="-3"></div>
     <div class="param"><label>Gap Ext</label><input id="s_gapext" value="-1"></div>
+    <div class="param"><label>3'匹配(bp)</label><input id="s_3prime" value="9"></div>
   </div>
   <div style="text-align:center"><button class="btn" onclick="runAlignment()">运行比对</button></div>
   <div class="stats" id="stats"></div>
 </div>
 
-<div class="panel" id="result-panel" style="display:none">
-  <h2>文本比对结果</h2>
-  <div class="text-alignment" id="text-result"></div>
-</div>
-
-<div class="panel" id="diagram-panel" style="display:none">
-  <h2>引物结合示意图</h2>
-  <div class="diagram-wrap">
-    <div class="diagram" id="diagram"></div>
-  </div>
-  <div class="legend">
-    <div class="legend-item"><div class="legend-swatch" style="background:var(--match-bg);border:1px solid var(--match-color)"></div>匹配 (Match)</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:var(--mismatch-bg);border:1px solid var(--mismatch-color)"></div>错配 (Mismatch)</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:var(--insert-bg);border:1px solid var(--insert-color)"></div>插入/未退火 (Insertion)</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:var(--gap-bg);border:1px solid var(--gap-color)"></div>引物缺口 (Primer Gap)</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:#F3E5F5;border:1px solid var(--purple)"></div>未退火 (Unannealed)</div>
-    <div class="legend-item"><span style="font-size:16px;color:var(--purple)">▶</span> 3&#x2032; 方向</div>
-  </div>
-</div>
+<div id="results-container"></div>
 
 <script>
+function check3PrimeMatch(alignedQ, alignedT, midline, nBases){
+  let matched=0;
+  for(let k=midline.length-1;k>=0;k--){
+    if(alignedQ[k]!=='-'&&alignedT[k]!=='-'){
+      if(midline[k]==='|') matched++;
+      else break;
+      if(matched>=nBases) break;
+    }
+  }
+  return matched;
+}
+
 function smithWaterman(seq1, seq2, match, mismatch, gapOpen, gapExt) {
   const m = seq1.length, n = seq2.length;
   const NEG = -999999;
@@ -185,22 +185,27 @@ function traceback(seq1,seq2,tr,maxPos){
 
 const COMP={a:'t',t:'a',g:'c',c:'g',A:'T',T:'A',G:'C',C:'G','-':'-'};
 
-function buildCols(query, alignedQ, alignedT, qStart, tStart){
+function revComp(seq){
+  return seq.split('').map(c=>COMP[c]||c).reverse().join('');
+}
+
+function buildCols(query, alignedQ, alignedT, qStart, tStart, isRev){
   const prefixQ = query.slice(0, qStart-1);
   const prefixT = ' '.repeat(prefixQ.length);
-  const extQ = [...prefixQ, ...alignedQ];
-  const extT = [...prefixT, ...alignedT];
+  const rawQ = [...prefixQ, ...alignedQ];
+  const rawT = [...prefixT, ...alignedT];
   const cols=[];
-  for(let i=0;i<extQ.length;i++){
-    const q=extQ[i], t=extT[i];
+  for(let i=0;i<rawQ.length;i++){
+    const rq=rawQ[i], rt=rawT[i];
+    const dq = (isRev && rq!==' ' && rq!=='-') ? (COMP[rq]||rq) : rq;
     let type;
-    if(t===' '&&q!==' '&&q!=='-') type='unannealed';
-    else if(t==='-'&&q!=='-') type='ins';
-    else if(q==='-'&&t!==' '&&t!=='-') type='qgap';
-    else if(q===t) type='match';
-    else if(t===' '&&q===' ') type='blank';
+    if(rt===' '&&rq!==' '&&rq!=='-') type='unannealed';
+    else if(rt==='-'&&rq!=='-') type='ins';
+    else if(rq==='-'&&rt!==' '&&rt!=='-') type='qgap';
+    else if(rq===rt) type='match';
+    else if(rt===' '&&rq===' ') type='blank';
     else type='mismatch';
-    cols.push({q,t,type});
+    cols.push({q:dq, t:rt, type});
   }
   return cols;
 }
@@ -223,21 +228,96 @@ function findBubbles(cols){
   return regions;
 }
 
+function findLastNormalIdx(cols, bubbles){
+  for(let i=cols.length-1;i>=0;i--){
+    if(!bubbles.some(b=>i>=b.start&&i<b.end)) return i;
+  }
+  return -1;
+}
+
+function findFirstNormalIdx(cols, bubbles){
+  for(let i=0;i<cols.length;i++){
+    if(!bubbles.some(b=>i>=b.start&&i<b.end)) return i;
+  }
+  return -1;
+}
+
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 
+function buildSyncedRows(displayCols, displayBubbles){
+  let bi=0;
+  const targetCells=[],compCells=[];
+  for(let i=0;i<displayCols.length;i++){
+    const c=displayCols[i];
+    const curB=bi<displayBubbles.length?displayBubbles[bi]:null;
+    const inBubble=curB&&i>=curB.start&&i<curB.end;
+    if(curB&&curB.start===i){
+      const b=curB;
+      const w=b.type==='mismatch'?(b.end-b.start)*20:0;
+      let tgtHtml='',cmpHtml='';
+      for(let j=b.start;j<b.end;j++){
+        const tc=displayCols[j];
+        const t=tc.t&&tc.t!==' '&&tc.t!=='-'?esc(tc.t):'';
+        const comp=tc.t&&tc.t!==' '&&tc.t!=='-'?esc(COMP[tc.t]||''):'';
+        tgtHtml+=`<div class="base-cell ref-only">${t}</div>`;
+        cmpHtml+=`<div class="comp-cell" style="color:#bbb">${comp}</div>`;
+      }
+      targetCells.push(`<div style="display:inline-flex;width:${w}px">${tgtHtml}</div>`);
+      compCells.push(`<div style="display:inline-flex;width:${w}px">${cmpHtml}</div>`);
+    }
+    if(inBubble){
+      if(i===curB.end-1) bi++;
+      continue;
+    }
+    if(c.t==='-'||c.t===' '){
+      targetCells.push(`<div class="base-cell" style="opacity:0"> </div>`);
+    }else{
+      targetCells.push(`<div class="base-cell ref-only">${esc(c.t)}</div>`);
+    }
+    const comp=c.t&&c.t!==' '&&c.t!=='-'?esc(COMP[c.t]||''):'';
+    compCells.push(`<div class="comp-cell" style="color:#bbb">${comp}</div>`);
+  }
+  return{targetCells,compCells};
+}
+
 function runAlignment(){
-  const query=document.getElementById('query').value.replace(/\s/g,'');
-  const target=document.getElementById('target').value.replace(/\s/g,'');
+  const rawQuery=document.getElementById('query').value.replace(/\s/g,'');
+  const target=document.getElementById('target').value.replace(/\s/g,'').toLowerCase();
   const match=+document.getElementById('s_match').value;
   const mismatch=+document.getElementById('s_mismatch').value;
   const gapOpen=+document.getElementById('s_gapopen').value;
   const gapExt=+document.getElementById('s_gapext').value;
+  const min3Prime=+document.getElementById('s_3prime').value;
 
-  if(!query||!target)return alert('请输入引物和目标序列');
+  if(!rawQuery||!target)return alert('请输入引物和目标序列');
 
+  const queryLC=rawQuery.toLowerCase();
+  const queryRevComp=revComp(queryLC);
+
+  const fwdResult=doAlign(queryLC, target, match, mismatch, gapOpen, gapExt, false, min3Prime);
+  const revResult=doAlign(queryRevComp, target, match, mismatch, gapOpen, gapExt, true, min3Prime);
+
+  const container=document.getElementById('results-container');
+  let html='';
+
+  if(fwdResult){
+    html+=renderStrandPanel(fwdResult, 'forward', queryLC, target, rawQuery);
+  }
+  if(revResult){
+    html+=renderStrandPanel(revResult, 'reverse', queryRevComp, target, rawQuery);
+  }
+  if(!fwdResult&&!revResult){
+    html=`<div class="panel"><div class="no-binding">未找到显著的结合位点</div></div>`;
+  }
+
+  container.innerHTML=html;
+}
+
+function doAlign(query, target, match, mismatch, gapOpen, gapExt, isRev, min3Prime){
   const {maxScore,maxPos,tr}=smithWaterman(query,target,match,mismatch,gapOpen,gapExt);
-  const {alignedQ,alignedT,midline,startPos}=traceback(query,target,tr,maxPos);
+  if(maxScore===0) return null;
 
+  const {alignedQ,alignedT,midline,startPos}=traceback(query,target,tr,maxPos);
   const qStart=startPos[0]+1, qEnd=maxPos[0];
   const tStart=startPos[1]+1, tEnd=maxPos[1];
   const matchCount=midline.split('|').length-1;
@@ -247,39 +327,73 @@ function runAlignment(){
   const totalLen=alignedQ.length;
   const identity=totalLen?(matchCount/totalLen*100).toFixed(1):'0.0';
 
-  document.getElementById('stats').innerHTML=
-    `<div class="stat">Score: <b>${maxScore}</b></div>`+
-    `<div class="stat">Query: <b>${qStart}..${qEnd}</b></div>`+
-    `<div class="stat">Target: <b>${tStart}..${tEnd}</b></div>`+
-    `<div class="stat">Identity: <b>${matchCount}/${totalLen} (${identity}%)</b></div>`+
-    `<div class="stat">Mismatches: <b>${misCount}</b></div>`+
-    `<div class="stat">Query gaps: <b>${gapQ}</b> | Target gaps: <b>${gapT}</b></div>`;
+  const threePrimeMatched=check3PrimeMatch(alignedQ,alignedT,midline,min3Prime);
+  const isBinding=threePrimeMatched>=min3Prime;
 
-  // text alignment
-  const pad='         ';
-  const q5=query.slice(0,qStart-1), q3=query.slice(qEnd);
+  return {
+    maxScore, alignedQ, alignedT, midline,
+    qStart, qEnd, tStart, tEnd,
+    matchCount, misCount, gapQ, gapT, totalLen, identity,
+    query, isRev, threePrimeMatched, isBinding, min3Prime
+  };
+}
+
+function renderStrandPanel(result, strand, alignQuery, target, originalQuery){
+  const isRev=strand==='reverse';
+  const strandLabel=isRev?'负链 (Reverse / Antisense)':'正链 (Forward / Sense)';
+  const strandClass=isRev?'reverse':'forward';
+  const {maxScore,alignedQ,alignedT,midline,qStart,qEnd,tStart,tEnd,matchCount,misCount,gapQ,gapT,totalLen,identity,threePrimeMatched,isBinding,min3Prime}=result;
+
+  let html=`<div class="panel">`;
+  html+=`<h2>结合位点 — <span class="strand-badge ${strandClass}">${strandLabel}</span></h2>`;
+
+  html+=`<div class="stats">`;
+  html+=`<div class="stat">Score: <b>${maxScore}</b></div>`;
+  html+=`<div class="stat">Query: <b>${qStart}..${qEnd}</b></div>`;
+  html+=`<div class="stat">Target: <b>${tStart}..${tEnd}</b></div>`;
+  html+=`<div class="stat">Identity: <b>${matchCount}/${totalLen} (${identity}%)</b></div>`;
+  html+=`<div class="stat">Mismatches: <b>${misCount}</b></div>`;
+  html+=`<div class="stat">Query gaps: <b>${gapQ}</b> | Target gaps: <b>${gapT}</b></div>`;
+  html+=`<div class="stat">3'末端连续匹配: <b>${threePrimeMatched} bp</b> (要求 >= ${min3Prime} bp)</div>`;
+  html+=`</div>`;
+
+  if(!isBinding){
+    html+=`<div class="no-binding">⚠ 3'末端连续匹配仅 ${threePrimeMatched} bp，未达到 ${min3Prime} bp 要求，不构成有效结合位点</div>`;
+  }else{
+    html+=`<div style="background:#E8F5E9;border:1px solid #A5D6A7;border-radius:8px;padding:8px 14px;color:#2E7D32;font-size:13px;text-align:center;margin-top:8px">✓ 3'末端连续匹配 ${threePrimeMatched} bp ≥ ${min3Prime} bp，有效结合位点</div>`;
+  }
+
+  // Text alignment
+  const q5=alignQuery.slice(0,qStart-1), q3=alignQuery.slice(qEnd);
   const fullQ=q5+alignedQ+q3;
-  const fullT='-'.repeat(q5.length)+alignedT+'-'.repeat(q3.length);
-  const fullMid=' '.repeat(q5.length)+midline;
+  let displayFullQ=fullQ;
+  let displayFullT, displayMid, targetLabel;
+
+  if(isRev){
+    displayFullQ=fullQ.split('').map(c=>c==='-'?'-':(COMP[c]||c)).join('');
+    const fullTRaw='-'.repeat(q5.length)+alignedT+'-'.repeat(q3.length);
+    displayFullT=fullTRaw.split('').map(c=>c==='-'?'-':(c===' '?' ':(COMP[c]||c))).join('');
+    targetLabel='Antisense';
+  }else{
+    displayFullT='-'.repeat(q5.length)+alignedT+'-'.repeat(q3.length);
+    targetLabel='Target';
+  }
+  displayMid=' '.repeat(q5.length)+midline;
 
   let textHtml='';
-  textHtml+=`<div><span class="lbl">Primer:</span>${esc(fullQ)}  <span style="color:#888">${qEnd}${q3?' + tail('+q3.length+')':''}</span></div>`;
-  textHtml+=`<div><span class="lbl"></span>${esc(fullMid)}</div>`;
-  textHtml+=`<div><span class="lbl">Target:</span>${esc(fullT)}  <span style="color:#888">${tEnd}</span></div>`;
+  textHtml+=`<div><span class="lbl">Primer:</span>${esc(displayFullQ)}  <span style="color:#888">${qEnd}${q3?' + tail('+q3.length+')':''}</span></div>`;
+  textHtml+=`<div><span class="lbl"></span>${esc(displayMid)}</div>`;
+  textHtml+=`<div><span class="lbl">${targetLabel}:</span>${esc(displayFullT)}  <span style="color:#888">${tEnd}</span></div>`;
   textHtml+=`\n`;
   textHtml+=`<div style="color:#888;font-size:12px">| = match   . = mismatch   (gap) = insertion/deletion</div>`;
 
-  document.getElementById('text-result').innerHTML=textHtml;
-  document.getElementById('result-panel').style.display='';
+  html+=`<div class="text-alignment">${textHtml}</div>`;
 
-  // diagram
-  const cols=buildCols(query,alignedQ,alignedT,qStart,tStart);
+  // Diagram
+  const cols=buildCols(alignQuery,alignedQ,alignedT,qStart,tStart,isRev);
   const bubbles=findBubbles(cols);
-
-  // Filter out blank columns at start/end for display
   const displayCols=cols.filter(c=>c.type!=='blank');
-  // Recalculate bubble positions for filtered display
-  // Build mapping from original index to display index
+
   const origToDisplay=new Map();
   let di=0;
   for(let i=0;i<cols.length;i++){
@@ -287,21 +401,65 @@ function runAlignment(){
   }
   const displayBubbles=bubbles.map(b=>({...b,displayStart:origToDisplay.get(b.start),displayEnd:origToDisplay.get(b.end-1)+1})).filter(b=>b.displayStart!==undefined);
 
-  let html='';
+  const anchorIdx=isRev?findFirstNormalIdx(displayCols,displayBubbles):findLastNormalIdx(displayCols,displayBubbles);
 
-  // Determine context range on target for display
   const contextBases=10;
   const targetDisplayStart=Math.max(0,tStart-1-contextBases);
-  const targetDisplayEnd=Math.min(target.length,tEnd+contextBases);
   const primerOffset=contextBases-(tStart-1-targetDisplayStart);
 
-  // Primer row
-  let lastNormalIdx=-1;
-  for(let i=displayCols.length-1;i>=0;i--){
-    const curB=displayBubbles.find(b=>i>=b.displayStart&&i<b.displayEnd);
-    if(!curB){lastNormalIdx=i;break}
+  html+=`<div class="diagram-wrap" style="${isRev?'padding-top:10px;padding-bottom:50px':'padding-top:50px;padding-bottom:20px'}">`;
+  html+=`<div class="diagram">`;
+
+  const synced=buildSyncedRows(displayCols,displayBubbles);
+
+  if(isRev){
+    // Reverse: Target -> Complement -> Primer -> Ruler
+    html+=buildTargetRow(synced.targetCells, primerOffset);
+    html+=buildComplementRow(synced.compCells, primerOffset);
+    html+=buildPrimerRow(displayCols, displayBubbles, anchorIdx, primerOffset, true);
+    html+=buildRulerRow(displayCols, displayBubbles, tStart, primerOffset);
+  }else{
+    // Forward: Primer -> Target -> Complement -> Ruler
+    html+=buildPrimerRow(displayCols, displayBubbles, anchorIdx, primerOffset, false);
+    html+=buildTargetRow(synced.targetCells, primerOffset);
+    html+=buildComplementRow(synced.compCells, primerOffset);
+    html+=buildRulerRow(displayCols, displayBubbles, tStart, primerOffset);
   }
-  html+=`<div style="display:inline-block;margin-left:${primerOffset*20}px">`;
+
+  // Target context
+  const extLeft=Math.max(0,tStart-1-15);
+  const extRight=Math.min(target.length,tEnd+15);
+  html+=`<div style="margin-top:16px;font-family:var(--font-mono);font-size:13px;line-height:1.8">`;
+  html+=`<div style="color:#888;font-size:12px;margin-bottom:4px">目标序列上下文 (Target context):</div>`;
+  html+=`<div style="position:relative;display:inline-block">`;
+  html+=`<span style="color:#aaa">${esc(target.slice(extLeft,tStart-1))}</span>`;
+  html+=`<span style="background:var(--match-bg);border-bottom:2px solid var(--purple);padding-bottom:2px;font-weight:bold">${esc(target.slice(tStart-1,tEnd))}</span>`;
+  html+=`<span style="color:#aaa">${esc(target.slice(tEnd,extRight))}</span>`;
+  html+=`</div>`;
+  html+=`<div style="font-size:10px;color:#999;letter-spacing:0">`;
+  html+=`<span style="margin-left:${(tStart-1-extLeft)*8.4}px">${tStart}</span>`;
+  html+=`<span style="margin-left:${(tEnd-tStart)*8.4-String(tStart).length*5}px">${tEnd}</span>`;
+  html+=`</div>`;
+  html+=`</div>`;
+
+  html+=`</div></div>`;
+
+  // Legend
+  html+=`<div class="legend">`;
+  html+=`<div class="legend-item"><div class="legend-swatch" style="background:var(--match-bg);border:1px solid var(--match-color)"></div>匹配 (Match)</div>`;
+  html+=`<div class="legend-item"><div class="legend-swatch" style="background:var(--mismatch-bg);border:1px solid var(--mismatch-color)"></div>错配 (Mismatch)</div>`;
+  html+=`<div class="legend-item"><div class="legend-swatch" style="background:var(--insert-bg);border:1px solid var(--insert-color)"></div>插入/未退火 (Insertion)</div>`;
+  html+=`<div class="legend-item"><div class="legend-swatch" style="background:var(--gap-bg);border:1px solid var(--gap-color)"></div>引物缺口 (Primer Gap)</div>`;
+  html+=`<div class="legend-item"><div class="legend-swatch" style="background:#F3E5F5;border:1px solid var(--purple)"></div>未退火 (Unannealed)</div>`;
+  html+=`<div class="legend-item"><span style="font-size:16px;color:var(--purple)">▶</span> 3&#x2032; 方向</div>`;
+  html+=`</div>`;
+
+  html+=`</div>`;
+  return html;
+}
+
+function buildPrimerRow(displayCols, displayBubbles, anchorIdx, primerOffset, isRev){
+  let html=`<div style="display:inline-block;margin-left:${primerOffset*20}px">`;
   html+=`<div class="primer-box">`;
   let bubbleIdx=0;
   for(let i=0;i<displayCols.length;i++){
@@ -311,25 +469,39 @@ function runAlignment(){
     if(curB&&curB.displayStart===i){
       const b=curB;
       const gapW=b.type==='mismatch'?(b.displayEnd-b.displayStart)*20:0;
-      html+=`<div class="primer-gap" style="width:${gapW}px">`;
-      if(b.type==='mismatch'){
-        let inner='';
-        for(let k=0;k<b.bases.length;k++){
-          inner+=`<span style="display:inline-block;width:20px;text-align:center">${esc(b.bases[k])}</span>`;
+      html+=`<div class="primer-gap" style="width:${gapW}px;align-items:${isRev?'flex-start':'flex-end'}">`;
+      if(isRev){
+        if(b.type==='mismatch'){
+          let inner='';
+          for(let k=0;k<b.bases.length;k++){
+            inner+=`<span style="display:inline-block;width:20px;text-align:center">${esc(b.bases[k])}</span>`;
+          }
+          html+=`<div class="bubble-down bubble-mm">${inner}</div>`;
+        }else{
+          html+=`<div class="bubble-down">${esc(b.bases)}</div>`;
         }
-        html+=`<div class="bubble bubble-mm">${inner}</div>`;
       }else{
-        html+=`<div class="bubble">${esc(b.bases)}</div>`;
+        if(b.type==='mismatch'){
+          let inner='';
+          for(let k=0;k<b.bases.length;k++){
+            inner+=`<span style="display:inline-block;width:20px;text-align:center">${esc(b.bases[k])}</span>`;
+          }
+          html+=`<div class="bubble bubble-mm">${inner}</div>`;
+        }else{
+          html+=`<div class="bubble">${esc(b.bases)}</div>`;
+        }
       }
       html+=`</div>`;
     }
     if(inBubble){
       if(i===curB.displayEnd-1) bubbleIdx++;
-    }else if(i===lastNormalIdx){
+    }else if(i===anchorIdx){
       html+=`<div class="base-cell ${c.type}" style="position:relative">`;
-      html+=`<div class="end-marker" style="position:absolute;bottom:100%;right:0;transform-origin:right bottom;transform:skewX(45deg);width:40px;height:20px;border:2px solid var(--purple);border-bottom:none;background:#e8f5e9;margin-bottom:2px;border-radius:4px 4px 0 0">`;
-      html+=`<div style="position:absolute;top:100%;right:0;width:36.5px;height:5px;background:#e8f5e9;border-radius:0 0 2px 2px"></div>`;
-      html+=`</div>`;
+      if(isRev){
+        html+=buildEndMarkerDown();
+      }else{
+        html+=buildEndMarkerUp();
+      }
       html+=`${c.type==='match'?esc(c.q):''}</div>`;
     }else if(c.type==='qgap'){
       html+=`<div class="base-cell qgap">-</div>`;
@@ -341,107 +513,64 @@ function runAlignment(){
   }
   html+=`</div>`;
   html+=`</div>`;
+  return html;
+}
 
-  function buildSyncedRows(displayCols,displayBubbles){
-    let bi=0;
-    const targetCells=[],compCells=[];
-    for(let i=0;i<displayCols.length;i++){
-      const c=displayCols[i];
-      const curB=bi<displayBubbles.length?displayBubbles[bi]:null;
-      const inBubble=curB&&i>=curB.displayStart&&i<curB.displayEnd;
-      if(curB&&curB.displayStart===i){
-        const b=curB;
-        const w=b.type==='mismatch'?(b.displayEnd-b.displayStart)*20:0;
-        let tgtHtml='',cmpHtml='';
-        for(let j=b.displayStart;j<b.displayEnd;j++){
-          const tc=displayCols[j];
-          const t=tc.t&&tc.t!==' '&&tc.t!=='-'?esc(tc.t):'';
-          const c=tc.t&&tc.t!==' '&&tc.t!=='-'?esc(COMP[tc.t]||''):'';
-          tgtHtml+=`<div class="base-cell ref-only">${t}</div>`;
-          cmpHtml+=`<div class="comp-cell" style="color:#bbb">${c}</div>`;
-        }
-        targetCells.push(`<div style="display:inline-flex;width:${w}px">${tgtHtml}</div>`);
-        compCells.push(`<div style="display:inline-flex;width:${w}px">${cmpHtml}</div>`);
-      }
-      if(inBubble){
-        if(i===curB.displayEnd-1) bi++;
-        continue;
-      }
-      if(c.t==='-'||c.t===' '){
-        targetCells.push(`<div class="base-cell" style="opacity:0"> </div>`);
-      }else{
-        targetCells.push(`<div class="base-cell ref-only">${esc(c.t)}</div>`);
-      }
-      const comp=c.t&&c.t!==' '&&c.t!=='-'?esc(COMP[c.t]||''):'';
-      compCells.push(`<div class="comp-cell" style="color:#bbb">${comp}</div>`);
+function buildEndMarkerUp(){
+  let h='';
+  h+=`<div style="position:absolute;bottom:100%;right:0;transform-origin:right bottom;transform:skewX(45deg);width:40px;height:20px;border:2px solid var(--purple);border-bottom:none;background:#e8f5e9;margin-bottom:2px;border-radius:4px 4px 0 0">`;
+  h+=`<div style="position:absolute;top:100%;right:0;width:36.5px;height:5px;background:#e8f5e9;border-radius:0 0 2px 2px"></div>`;
+  h+=`</div>`;
+  return h;
+}
+
+function buildEndMarkerDown(){
+  let h='';
+  h+=`<div style="position:absolute;top:100%;left:0;transform-origin:left top;transform:skewX(45deg);width:40px;height:20px;border:2px solid var(--purple);border-top:none;background:#e8f5e9;margin-top:2px;border-radius:0 0 4px 4px">`;
+  h+=`<div style="position:absolute;bottom:100%;left:0;width:36.5px;height:5px;background:#e8f5e9;border-radius:2px 2px 0 0"></div>`;
+  h+=`</div>`;
+  return h;
+}
+
+function buildTargetRow(targetCells, primerOffset){
+  let html=`<div class="target-backbone" style="margin-left:${primerOffset*20}px">`;
+  html+=targetCells.join('');
+  html+=`</div>`;
+  return html;
+}
+
+function buildComplementRow(compCells, primerOffset){
+  let html=`<div class="complement-line" style="margin-left:${primerOffset*20}px">`;
+  html+=compCells.join('');
+  html+=`</div>`;
+  return html;
+}
+
+function buildRulerRow(displayCols, displayBubbles, tStart, primerOffset){
+  let html=`<div class="ruler" style="margin-left:${primerOffset*20}px;margin-top:4px">`;
+  let bi2=0;
+  for(let i=0;i<displayCols.length;i++){
+    const curB=bi2<displayBubbles.length?displayBubbles[bi2]:null;
+    const inBubble=curB&&i>=curB.displayStart&&i<curB.displayEnd;
+    if(curB&&curB.displayStart===i){
+      const w=curB.type==='mismatch'?(curB.displayEnd-curB.displayStart)*20:0;
+      html+=`<div style="width:${w}px"></div>`;
     }
-    return{targetCells,compCells};
-  }
-
-  const synced=buildSyncedRows(displayCols,displayBubbles);
-
-  // Target backbone
-  html+=`<div class="target-backbone" style="margin-left:${primerOffset*20}px">`;
-  html+=synced.targetCells.join('');
-  html+=`</div>`;
-
-  // Complement line
-  html+=`<div class="complement-line" style="margin-left:${primerOffset*20}px">`;
-  html+=synced.compCells.join('');
-  html+=`</div>`;
-
-  // Position ruler
-  html+=`<div class="ruler" style="margin-left:${primerOffset*20}px;margin-top:4px">`;
-  {
-    let bi2=0;
-    for(let i=0;i<displayCols.length;i++){
-      const curB=bi2<displayBubbles.length?displayBubbles[bi2]:null;
-      const inBubble=curB&&i>=curB.displayStart&&i<curB.displayEnd;
-      if(curB&&curB.displayStart===i){
-        const w=curB.type==='mismatch'?(curB.displayEnd-curB.displayStart)*20:0;
-        html+=`<div style="width:${w}px"></div>`;
-      }
-      if(inBubble){
-        if(i===curB.displayEnd-1) bi2++;
-        continue;
-      }
-      const pos=tStart+i;
-      if(i%10===0){
-        html+=`<div class="ruler-tick" style="font-weight:bold;color:#666">${pos}</div>`;
-      }else if(i%5===0){
-        html+=`<div class="ruler-tick">|</div>`;
-      }else{
-        html+=`<div class="ruler-tick">.</div>`;
-      }
+    if(inBubble){
+      if(i===curB.displayEnd-1) bi2++;
+      continue;
+    }
+    const pos=tStart+i;
+    if(i%10===0){
+      html+=`<div class="ruler-tick" style="font-weight:bold;color:#666">${pos}</div>`;
+    }else if(i%5===0){
+      html+=`<div class="ruler-tick">|</div>`;
+    }else{
+      html+=`<div class="ruler-tick">.</div>`;
     }
   }
   html+=`</div>`;
-
-  // Target context (extended sequence)
-  const extLeft=Math.max(0,tStart-1-15);
-  const extRight=Math.min(target.length,tEnd+15);
-  let contextHtml=`<div style="margin-top:16px;font-family:var(--font-mono);font-size:13px;line-height:1.8">`;
-  contextHtml+=`<div style="color:#888;font-size:12px;margin-bottom:4px">目标序列上下文 (Target context):</div>`;
-  const ctxTarget=target.slice(extLeft,extRight);
-  const bindStart=tStart-1-extLeft;
-  const bindEnd=tEnd-extLeft;
-  contextHtml+=`<div style="position:relative;display:inline-block">`;
-  // Highlight bound region
-  contextHtml+=`<span style="color:#aaa">${esc(target.slice(extLeft,tStart-1))}</span>`;
-  contextHtml+=`<span style="background:var(--match-bg);border-bottom:2px solid var(--purple);padding-bottom:2px;font-weight:bold">${esc(target.slice(tStart-1,tEnd))}</span>`;
-  contextHtml+=`<span style="color:#aaa">${esc(target.slice(tEnd,extRight))}</span>`;
-  contextHtml+=`</div>`;
-  // Position markers
-  contextHtml+=`<div style="font-size:10px;color:#999;letter-spacing:0">`;
-  contextHtml+=`<span style="margin-left:${(tStart-1-extLeft)*8.4}px">${tStart}</span>`;
-  contextHtml+=`<span style="margin-left:${(tEnd-tStart)*8.4-String(tStart).length*5}px">${tEnd}</span>`;
-  contextHtml+=`</div>`;
-  contextHtml+=`</div>`;
-
-  html+=contextHtml;
-
-  document.getElementById('diagram').innerHTML=html;
-  document.getElementById('diagram-panel').style.display='';
+  return html;
 }
 
 window.onload=runAlignment;

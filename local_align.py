@@ -175,6 +175,23 @@ def format_visual(query, aligned_q, aligned_t, q_start, q_end, t_start, t_end, n
     )
 
 
+# ── 3'末端匹配判定参数 ──
+MIN_3PRIME_MATCH = 9
+
+
+def check_3prime_match(aligned_q, aligned_t, midline, n_bases):
+    matched = 0
+    for k in range(len(midline) - 1, -1, -1):
+        if aligned_q[k] != '-' and aligned_t[k] != '-':
+            if midline[k] == '|':
+                matched += 1
+            else:
+                break
+            if matched >= n_bases:
+                break
+    return matched
+
+
 # ── 执行比对 ──
 max_score, max_pos, H, trace = smith_waterman(query, target, MATCH, MISMATCH, GAP_OPEN, GAP_EXT)
 aligned_q, aligned_t, midline, start_pos = traceback(query, target, trace, max_pos)
@@ -184,11 +201,16 @@ q_end = max_pos[0]
 t_start = start_pos[1] + 1
 t_end = max_pos[1]
 
+three_prime_matched = check_3prime_match(aligned_q, aligned_t, midline, MIN_3PRIME_MATCH)
+is_binding_site = three_prime_matched >= MIN_3PRIME_MATCH
+
 print("=" * 70)
 print("Local Alignment (Smith-Waterman)")
 print("=" * 70)
 print(f"Primer (Query):  {query}  ({len(query)} bp)")
 print(f"Seq    (Target): {target}  ({len(target)} bp)")
+print(f"3'末端连续匹配: {three_prime_matched} bp (要求 >= {MIN_3PRIME_MATCH} bp)")
+print(f"结合位点判定: {'PASS - 有效结合位点' if is_binding_site else 'FAIL - 非结合位点'}")
 print()
 
 matches_count = midline.count('|')
@@ -228,3 +250,6 @@ print(user)
 print()
 
 print("Legend:  | = match    x = mismatch    <>num = insertion/unannealed (primer extra)    - = gap")
+print()
+if not is_binding_site:
+    print(f"*** WARNING: 3'末端连续匹配仅 {three_prime_matched} bp，未达到 {MIN_3PRIME_MATCH} bp 要求，不构成有效结合位点 ***")
